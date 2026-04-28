@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>முதலை ஆறு கடக்கலாம்!</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #1a1a2e;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 16px;
+  }
+  #app {
+    width: 100%; max-width: 700px; min-height: 640px;
+    background: linear-gradient(180deg, #87CEEB 0%, #4a9eca 30%, #2d7a9a 60%, #1a5c7a 100%);
+    position: relative; overflow: hidden; border-radius: 12px;
+  }
+  .wave {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 220px;
+    background: repeating-linear-gradient(90deg, #1e6b8c 0px, #2980a0 40px, #1a5c7a 80px);
+    opacity: 0.85; border-radius: 0 0 12px 12px;
+  }
+  .river-label {
+    position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%);
+    color: rgba(255,255,255,0.55); font-size: 13px; letter-spacing: 2px;
+  }
+  .title-bar {
+    background: rgba(0,0,0,0.38); color: #fff;
+    text-align: center; padding: 10px 16px 8px; border-radius: 12px 12px 0 0;
+  }
+  .title-main { font-size: 18px; font-weight: 700; }
+  .title-sub { font-size: 12px; color: rgba(255,255,255,0.8); margin-top: 2px; }
+  .round-tabs {
+    display: flex; justify-content: center; gap: 10px;
+    padding: 8px 0 6px; background: rgba(0,0,0,0.25);
+  }
+  .round-tab {
+    font-size: 13px; font-weight: 700; padding: 5px 22px; border-radius: 20px;
+    border: 2px solid rgba(255,255,255,0.4);
+    color: rgba(255,255,255,0.6); background: rgba(255,255,255,0.1);
+    transition: all 0.3s;
+  }
+  .round-tab.active { background: #ffd700; color: #1a1a1a; border-color: #ffd700; }
+  .round-tab.done { background: #2d8a2d; color: #fff; border-color: #2d8a2d; }
+  .banks {
+    position: absolute; top: 88px; bottom: 0; width: 72px; background: #5d8a3c;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .bank-left { left: 0; border-radius: 0 0 0 12px; }
+  .bank-right { right: 0; border-radius: 0 0 12px 0; }
+  .bank-label { color: #fff; font-size: 11px; text-align: center; padding: 4px; font-weight: 600; }
+  .character { font-size: 28px; margin-bottom: 4px; }
+  .rocks-row {
+    position: absolute; top: 128px; left: 72px; right: 72px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 6px; gap: 2px;
+  }
+  .rock {
+    width: 62px; height: 62px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0; position: relative;
+    transition: transform 0.3s; border: 3px solid rgba(255,255,255,0.3);
+  }
+  .rock-locked { background: radial-gradient(circle at 35% 35%, #888, #555); }
+  .rock-active {
+    background: radial-gradient(circle at 35% 35%, #f0c040, #c07800);
+    cursor: pointer; border-color: #ffd700;
+    animation: pulse-rock 1.5s infinite;
+  }
+  .rock-done { background: radial-gradient(circle at 35% 35%, #6ec96e, #2d8a2d); border-color: #90ee90; }
+  @keyframes pulse-rock {
+    0%,100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,215,0,0.5); }
+    50% { transform: scale(1.08); box-shadow: 0 0 12px 6px rgba(255,215,0,0.35); }
+  }
+  .rock-num {
+    font-size: 10px; position: absolute; bottom: -18px;
+    color: rgba(255,255,255,0.85); white-space: nowrap;
+  }
+  .croc { position: absolute; font-size: 26px; animation: swim 6s ease-in-out infinite; user-select: none; }
+  .croc1 { bottom: 58px; left: 130px; }
+  .croc2 { bottom: 115px; right: 150px; animation-delay: -3s; }
+  .croc3 { bottom: 72px; left: 50%; animation-delay: -1.5s; }
+  @keyframes swim {
+    0%,100% { transform: translateX(0) scaleX(1); }
+    50% { transform: translateX(28px) scaleX(-1); }
+  }
+  .score-bar { position: absolute; top: 95px; right: 82px; display: flex; gap: 5px; }
+  .score-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: rgba(255,255,255,0.3); border: 1.5px solid rgba(255,255,255,0.5);
+    transition: background 0.3s;
+  }
+  .score-dot.filled { background: #ffd700; border-color: #ffd700; }
+  .instructions-btn {
+    position: absolute; top: 93px; left: 82px;
+    background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 20px; color: #fff; font-size: 11px; padding: 3px 9px; cursor: pointer;
+  }
+  .instructions-panel {
+    display: none; position: absolute; top: 118px; left: 82px;
+    background: rgba(0,0,0,0.78); border-radius: 10px; padding: 10px 13px;
+    color: #fff; font-size: 12px; line-height: 1.8; max-width: 200px; z-index: 50;
+  }
+  .instructions-panel.open { display: block; }
+  .modal-bg {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.65); z-index: 100;
+    align-items: center; justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: #fffdf5; border-radius: 16px; padding: 20px 18px 16px;
+    max-width: 490px; width: 94%;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+  }
+  .modal-step { font-size: 11px; color: #888; text-align: center; margin-bottom: 8px; }
+  .modal-q {
+    font-size: 15px; font-weight: 700; color: #1a1a1a; line-height: 1.7;
+    text-align: center; background: #f0f7ff; border-radius: 10px;
+    padding: 12px 10px; margin-bottom: 12px; border-left: 4px solid #2980a0;
+  }
+  .answer-label { font-size: 12px; color: #555; margin-bottom: 7px; font-weight: 600; }
+  .answer-pool { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 10px; }
+  .answer-btn {
+    background: #fff; border: 1.5px solid #ccc; border-radius: 8px;
+    padding: 9px 7px; font-size: 15px; color: #222; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s; text-align: center;
+    font-family: inherit;
+  }
+  .answer-btn:hover { background: #eaf4ff; border-color: #2980a0; transform: scale(1.02); }
+  .answer-btn.selected-correct { background: #d4edda; border-color: #28a745; color: #155724; }
+  .answer-btn.selected-wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; animation: shake 0.4s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 60%{transform:translateX(6px)} }
+  .feedback {
+    text-align: center; font-size: 13px; min-height: 20px;
+    margin-bottom: 6px; font-weight: 600; border-radius: 6px; padding: 5px 7px;
+  }
+  .feedback.correct { background: #d4edda; color: #155724; }
+  .feedback.wrong { background: #f8d7da; color: #721c24; }
+  .meaning-box {
+    display: none; background: #fff8e1; border: 1.5px solid #f0c040; border-radius: 8px;
+    padding: 9px 12px; margin-bottom: 8px; font-size: 13px; color: #5a3e00; line-height: 1.6;
+  }
+  .meaning-box.show { display: block; }
+  .meaning-label { font-weight: 700; color: #8a5c00; margin-bottom: 3px; font-size: 12px; }
+  .modal-close-btn {
+    display: none; width: 100%; padding: 10px;
+    background: #2d8a2d; color: #fff; border: none; border-radius: 10px;
+    font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .modal-close-btn:hover { background: #236623; }
+  .round-complete {
+    display: none; position: absolute; inset: 0;
+    background: linear-gradient(135deg, #1a3a6b, #2d5aa0);
+    border-radius: 12px; align-items: center; justify-content: center;
+    flex-direction: column; text-align: center; z-index: 200; padding: 24px;
+  }
+  .round-complete.show { display: flex; }
+  .victory-screen {
+    display: none; position: absolute; inset: 0;
+    background: linear-gradient(135deg, #1a472a, #2d8a2d);
+    border-radius: 12px; align-items: center; justify-content: center;
+    flex-direction: column; text-align: center; z-index: 200; padding: 24px;
+  }
+  .victory-screen.show { display: flex; }
+  .big-emoji { font-size: 54px; margin-bottom: 12px; }
+  .screen-title { font-size: 24px; font-weight: 700; color: #ffd700; margin-bottom: 10px; }
+  .screen-msg { font-size: 14px; line-height: 1.7; max-width: 320px; }
+  .screen-msg.blue { color: #c8e4ff; }
+  .screen-msg.green { color: #c8f7c5; }
+  .action-btn {
+    margin-top: 20px; padding: 11px 24px;
+    background: #ffd700; color: #1a1a1a; border: none; border-radius: 30px;
+    font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .action-btn:hover { background: #ffec6e; }
+  .q-blank {
+    display: inline-block; background: #fff3cd; border-radius: 4px;
+    padding: 0 5px; border-bottom: 2px solid #c07800; font-weight: 700; color: #7a4f00;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="title-bar">
+    <div class="title-main">&#x1F40A; முதலை ஆறு கடக்கலாம்! &#x1F40A;</div>
+    <div class="title-sub">கேள்விகளுக்கு விடை சொல்லி கற்களில் தாவுங்கள்!</div>
+  </div>
+  <div class="round-tabs">
+    <div class="round-tab" id="tab0">சுற்று 1</div>
+    <div class="round-tab" id="tab1">சுற்று 2</div>
+  </div>
+
+  <button class="instructions-btn" onclick="toggleInstructions()">&#x1F4D6; வழிமுறைகள்</button>
+  <div class="instructions-panel" id="instrPanel">
+    &#x1F7E1; தங்க நிற கல்லை அழுத்துங்கள்<br>
+    &#x1F4DD; கேள்வியைப் படியுங்கள்<br>
+    &#x2705; சரியான விடையை தேர்வு செய்யவும்<br>
+    &#x274C; தவறெனில் விளக்கம் படியுங்கள்<br>
+    &#x1F3C6; 2 சுற்றுகளும் கடந்தால் வெற்றி!
+  </div>
+  <div class="score-bar" id="scoreBar"></div>
+
+  <div class="banks bank-left">
+    <div class="character">&#x1F9D2;</div>
+    <div class="bank-label">தொடக்கம்</div>
+  </div>
+  <div class="banks bank-right">
+    <div class="character">&#x1F3C6;</div>
+    <div class="bank-label">இலக்கு</div>
+  </div>
+
+  <div class="rocks-row" id="rocksRow"></div>
+  <div class="wave"></div>
+  <div class="river-label">முதலை ஆறு</div>
+  <div class="croc croc1">&#x1F40A;</div>
+  <div class="croc croc2">&#x1F40A;</div>
+  <div class="croc croc3">&#x1F40A;</div>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <div class="modal-step" id="modalStep"></div>
+      <div class="modal-q" id="modalQ"></div>
+      <div class="answer-label">விடைகளிலிருந்து சரியானதை தேர்வு செய்யவும்:</div>
+      <div class="answer-pool" id="answerPool"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="meaning-box" id="meaningBox">
+        <div class="meaning-label">&#x1F4A1; சரியான விடையின் பொருள்:</div>
+        <div id="meaningText"></div>
+      </div>
+      <button class="modal-close-btn" id="nextBtn" onclick="advanceRock()">அடுத்த கல் &#x27A1;</button>
+    </div>
+  </div>
+
+  <div class="round-complete" id="roundComplete">
+    <div class="big-emoji">&#x1F30A;</div>
+    <div class="screen-title">சுற்று 1 முடிந்தது!</div>
+    <div class="screen-msg blue">முதல் ஆற்றை வெற்றிகரமாக கடந்தீர்கள்! இப்போது இரண்டாம் ஆற்றை கடக்கலாமா? &#x1F4AA;</div>
+    <button class="action-btn" onclick="startRound2()">சுற்று 2 தொடங்கு &#x27A1;</button>
+  </div>
+
+  <div class="victory-screen" id="victoryScreen">
+    <div class="big-emoji">&#x1F389;</div>
+    <div class="screen-title">வாழ்த்துக்கள்! நீங்கள் வெற்றி பெற்றீர்கள்!</div>
+    <div class="screen-msg green">இரண்டு முதலை ஆறுகளையும் வெற்றிகரமாக கடந்தீர்கள்! அனைத்து 10 கேள்விகளுக்கும் சரியான விடை சொன்னீர்கள். மிகவும் சிறப்பு! &#x1F31F;&#x2B50;&#x1F31F;</div>
+    <button class="action-btn" onclick="restartGame()">&#x1F504; மீண்டும் விளையாடு</button>
+  </div>
+</div>
+
+<script>
+const ROUNDS = [
+  {
+    answers: ["இளைக்க","குறைக்கும்","அருந்து","தோல்","என்பது","இழைக்க","குரைக்கும்","அறுந்து","தோள்","எண்பது"],
+    questions: [
+      {
+        q: "திருடன் ஒருவன் பணமூட்டையுடன் பதுங்கியிருந்தான். அப்போது நாய் _________ சத்தம் கேட்டதால் அங்கிருந்து அவன் தலைதெறிக்க ஓடினான்.",
+        answer: "குரைக்கும்",
+        meaning: "குரைக்கும் = நாய் எழுப்பும் சத்தம். குறைக்கும் என்பது ஒன்றை குறைத்தல் (to lessen/reduce) என்ற பொருளுடையது — நாயின் சத்தத்தை குறிக்காது."
+      },
+      {
+        q: "அனைத்துலக விளையாட்டுப் போட்டிகள் சிறப்பாக நடைபெற்று முடிந்தன. அதில் சுமார் __________ ஆயிரம் பேர் பங்கேற்றுள்ளனர்.",
+        answer: "எண்பது",
+        meaning: "எண்பது = 80 என்ற எண்ணைக் குறிக்கும் தமிழ்ச் சொல். என்பது என்பது என்று கூறுவது என்ற பொருளுடையது — இது எண்ணைக் குறிக்காது."
+      },
+      {
+        q: "பருமனாக இருப்பது உடல்நலத்திற்குக் கேடு விளைவிக்கும். அதனால், உடல் ____________ பலர் இப்போது உடற்பயிற்சி செய்கின்றனர்.",
+        answer: "இளைக்க",
+        meaning: "இளைக்க = உடல் எடையை குறைக்க / மெலிய. இழைக்க என்பது ஒரு செயலைச் செய்தல் அல்லது விளைவித்தல் என்று பொருள்படும் — உடல் எடையுடன் தொடர்பில்லாத சொல்."
+      },
+      {
+        q: "மூதாட்டி ஒருவர் அழகான முத்துமாலையைக் கழுத்தில் அணிந்திருந்தார். அந்த மாலை ஆணியில் மாட்டி முத்துகள் __________ சிதறின.",
+        answer: "அறுந்து",
+        meaning: "அறுந்து = நூல் அல்லது கயிறு துண்டாகி / அறுபட்டு. அருந்து என்பது சாப்பிடுவது அல்லது குடிப்பதைக் குறிக்கும் — இங்கு பொருந்தாது."
+      },
+      {
+        q: "மீனா உயிர்களிடத்தில் அன்பு கொண்டவள். அவள் __________ பொருள் எதையும் வாங்க விரும்பமாட்டாள்.",
+        answer: "தோல்",
+        meaning: "தோல் = விலங்குகளின் தோலால் செய்யப்பட்ட பொருள். உயிர்களிடம் அன்பு கொண்டவள் தோல் பொருட்கள் வாங்க மறுப்பாள். தோள் என்பது மனிதனின் தோள்பட்டையைக் குறிக்கும். இழைக்க என்பது ஒரு செயலைச் செய்தல் அல்லது விளைவித்தல் — இங்கு பொருந்தாது."
+      }
+    ]
+  },
+  {
+    answers: ["களித்தனர்","கூரிய","பொறித்த","பனி","குழம்பு","கழித்தனர்","கூறிய","பொரித்த","பணி","குளம்பு"],
+    questions: [
+      {
+        q: "படைத்தளபதி வீரர்களைப் போருக்குத் தயாராகும்படி கட்டளையிட்டார். உடனே, வீரர்கள் ______ வாளையும் கேடயத்தையும் எடுத்துக்கொண்டு புறப்பட்டனர்.",
+        answer: "கூரிய",
+        meaning: "கூரிய = கூர்மையான / கத்தி போன்று கூர்ப்பான. போர்வாள் கூர்மையாக இருக்கும். கூறிய என்பது யாரோ சொன்னது என்று பொருள்படும் — வாளின் தன்மையை விவரிக்க பொருந்தாது."
+      },
+      {
+        q: "முதியோர் இல்லத்திற்குப் பள்ளி மாணவர்கள் வந்திருந்தனர். அவர்கள் படைத்த ஆடல் பாடல் நிகழ்ச்சியை முதியோர் கண்டு __________.",
+        answer: "களித்தனர்",
+        meaning: "களித்தனர் = மகிழ்ச்சியடைந்தனர் / ஆனந்தப்பட்டனர். நிகழ்ச்சியை கண்டு மகிழ்ந்தனர் என்பது பொருள். கழித்தனர் என்பது நேரம் கழிப்பது அல்லது கழிப்பதைக் குறிக்கும்."
+      },
+      {
+        q: "என் தாத்தாவின் உடல்நிலை மோசமானதால் அவருக்கு வேலைக்குச் செல்வது சிரமமாக இருந்தது. எனவே, அவர் _________ ஓய்வு பெற முடிவு செய்தார்.",
+        answer: "பணி",
+        meaning: "பணி = வேலை / தொழில். பணி ஓய்வு என்பது ஒருவர் வேலையிலிருந்து ஓய்வு பெறுவதை குறிக்கும். பனி என்பது மழை/பனிப்பொழிவைக் குறிக்கும் — இங்கு பொருந்தாது."
+      },
+      {
+        q: "அம்மா இன்று சமைத்த காய்கறி ___________ மிகவும் சுவையாக இருந்தது. நான் அதைச் சுவைத்து வயிறு நிறையச் சாப்பிட்டேன்.",
+        answer: "குழம்பு",
+        meaning: "குழம்பு = காய்கறி சேர்த்து செய்யப்படும் தமிழ் கறி வகை. குளம்பு என்பது விலங்குகளின் குளம்பு (hoof) ஆகும் — சமையலுடன் தொடர்பில்லாத சொல்."
+      },
+      {
+        q: "சிறுவர் தினத்தன்று எல்லாருக்கும் நினைவுப் பொருள் கிடைக்கும். இவ்வாண்டு எங்கள் பள்ளியின் பெயர் ________ பேனா ஒன்று கிடைத்தது.",
+        answer: "பொறித்த",
+        meaning: "பொறித்த = பொறிக்கப்பட்ட / பதிக்கப்பட்ட (engraved/printed). பள்ளியின் பெயர் பேனாவில் பொறிக்கப்பட்டிருக்கும். பொரித்த என்பது எண்ணெயில் பொரித்தல் (frying) ஆகும் — இங்கு பொருந்தாது."
+      }
+    ]
+  }
+];
+
+let currentRound = 0, answeredRocks = 0, wrongAttempted = false;
+
+function updateTabs() {
+  for(let i=0;i<2;i++){
+    const tab = document.getElementById('tab'+i);
+    tab.className = 'round-tab';
+    if(i < currentRound) tab.classList.add('done');
+    else if(i === currentRound) tab.classList.add('active');
+  }
+}
+
+function buildUI() {
+  updateTabs();
+  const scoreBar = document.getElementById('scoreBar');
+  scoreBar.innerHTML = '';
+  for(let i=0;i<5;i++){
+    const d = document.createElement('div');
+    d.className = 'score-dot' + (i < answeredRocks ? ' filled' : '');
+    scoreBar.appendChild(d);
+  }
+  const row = document.getElementById('rocksRow');
+  row.innerHTML = '';
+  for(let i=0;i<5;i++){
+    const r = document.createElement('div');
+    let cls = 'rock ';
+    let icon = '';
+    if(i < answeredRocks) { cls += 'rock-done'; icon = '&#x2705;'; }
+    else if(i === answeredRocks) { cls += 'rock-active'; icon = '&#x1F7E1;'; }
+    else { cls += 'rock-locked'; icon = '&#x1F512;'; }
+    r.className = cls;
+    r.innerHTML = icon + '<span class="rock-num">கல் '+(i+1)+'</span>';
+    if(i === answeredRocks) r.onclick = () => openQuestion(i);
+    row.appendChild(r);
+  }
+}
+
+function openQuestion(idx) {
+  wrongAttempted = false;
+  const round = ROUNDS[currentRound];
+  const q = round.questions[idx];
+  document.getElementById('modalStep').textContent = 'சுற்று ' + (currentRound+1) + '  —  கேள்வி ' + (idx+1) + ' / 5';
+  document.getElementById('modalQ').innerHTML = q.q.replace(/_+/, '<span class="q-blank">?</span>');
+  const pool = document.getElementById('answerPool');
+  pool.innerHTML = '';
+  [...round.answers].sort(() => Math.random()-0.5).forEach(ans => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = ans;
+    btn.onclick = () => checkAnswer(btn, ans, q.answer, q.meaning);
+    pool.appendChild(btn);
+  });
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('meaningBox').className = 'meaning-box';
+  document.getElementById('meaningText').textContent = '';
+  document.getElementById('nextBtn').style.display = 'none';
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function checkAnswer(btn, chosen, correct, meaning) {
+  const allBtns = document.querySelectorAll('.answer-btn');
+  allBtns.forEach(b => b.onclick = null);
+  if(chosen === correct) {
+    btn.className = 'answer-btn selected-correct';
+    document.getElementById('feedback').textContent = '\u{1F389} சரியான விடை! மிகவும் சிறப்பு!';
+    document.getElementById('feedback').className = 'feedback correct';
+    if(wrongAttempted) {
+      document.getElementById('meaningText').textContent = meaning;
+      document.getElementById('meaningBox').className = 'meaning-box show';
+    }
+    document.getElementById('nextBtn').style.display = 'block';
+  } else {
+    wrongAttempted = true;
+    btn.className = 'answer-btn selected-wrong';
+    document.getElementById('feedback').textContent = '\u274C தவறான விடை! மீண்டும் முயற்சிக்கவும்.';
+    document.getElementById('feedback').className = 'feedback wrong';
+    setTimeout(() => {
+      btn.className = 'answer-btn';
+      allBtns.forEach(b => { b.onclick = () => checkAnswer(b, b.textContent.trim(), correct, meaning); });
+      document.getElementById('feedback').textContent = '';
+      document.getElementById('feedback').className = 'feedback';
+    }, 1200);
+  }
+}
+
+function advanceRock() {
+  document.getElementById('modalBg').classList.remove('open');
+  answeredRocks++;
+  if(answeredRocks === 5) {
+    if(currentRound === 0) setTimeout(() => document.getElementById('roundComplete').classList.add('show'), 300);
+    else setTimeout(() => document.getElementById('victoryScreen').classList.add('show'), 300);
+  } else { buildUI(); }
+}
+
+function startRound2() {
+  document.getElementById('roundComplete').classList.remove('show');
+  currentRound = 1; answeredRocks = 0; buildUI();
+}
+
+function restartGame() {
+  currentRound = 0; answeredRocks = 0;
+  document.getElementById('victoryScreen').classList.remove('show');
+  document.getElementById('roundComplete').classList.remove('show');
+  buildUI();
+}
+
+function toggleInstructions() {
+  document.getElementById('instrPanel').classList.toggle('open');
+}
+
+buildUI();
+</script>
+</body>
+</html>
